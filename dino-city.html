@@ -777,11 +777,17 @@ button,input{font:inherit}
     if (still) { land({ x1, y1, r: 10 }); return; }
     balls.push({ x0, y0, x1, y1, t: 0, n: 26, arc: 70 + Math.random() * 60, r: Math.max(8, 11 * cam.s) });
   };
-  let hits = 0;
+  let hits = 0, hold = 0;
   const hitLines = ['Hey!', "That one was cold.", "Excuse me. I'm guarding.", 'You have very good aim.', 'One more and I throw back.'];
   const hitDino = () => {
     replay(dino, 'hit', 1500); hits++;
-    if (hits % 6 === 0) { say('Okay. My turn.', 'open'); later(() => { replay(dino, 'throw', 600); }, 500); later(() => { replay($('splat'), 'go', 2900); }, 900); later(() => say('Now we are even.'), 3300); }
+    if (Date.now() < hold) return;   // let her read it
+    const n = hits, loca = hits === 12;   // the second time he throws one back
+    if (hits % 6 === 0) {
+      say(loca ? '¿Por qué estás loca?' : 'Okay. My turn.', 'open'); if (loca) hold = Date.now() + 5200;
+      later(() => replay(dino, 'throw', 600), 500); later(() => replay($('splat'), 'go', 2900), 900);
+      later(() => { if (hits === n && !loca) say('Now we are even.'); }, 3300);
+    }
     else say(hitLines[(hits % 6) - 1], 'oh');
   };
   const honks = ['Honk!', 'Merry Christmas!', 'Rawr!', 'Watch the paint!'];
@@ -807,6 +813,26 @@ button,input{font:inherit}
   world.addEventListener('click', e => { if (e.target.closest('#gift') || (e.detail === 0 && e.target.closest('#dino'))) return; const [x, y] = toWorld(e); look = { x, y, t: performance.now() }; throwAt(e.clientX, e.clientY); });
   const asButton = (el, fn) => el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
   asButton(dino, hitDino);
+
+  /* leaving: a page can't speak while it closes, so he says it at the last moment it can: when the mouse heads for the tab bar,
+     or when the tab or app goes into the background. The browser tab says it too. */
+  const DEJAS = '¿Por qué me dejas?', title = document.title; let left = null;
+  const goodbye = () => {
+    if (left) return;
+    const el = spa.classList.contains('on') ? $('mmm') : bubble;
+    left = { el, was: el.textContent === DEJAS ? lastLine : el.textContent }; lastLine = left.was; clearTimeout(sayT); bubble.classList.remove('fade');
+    el.textContent = document.title = DEJAS; if (el === bubble) { placeBubble(); dino.classList.remove('open'); dino.classList.add('oh'); }
+  };
+  let lastLine = '';
+  const cameBack = () => {
+    if (!left || document.hidden) return;
+    const { el, was } = left; left = null; document.title = title;
+    later(() => { if (left) return; dino.classList.remove('oh'); if (el.textContent === DEJAS) { el.textContent = was; if (el === bubble) placeBubble(); } }, 3500);
+  };
+  document.addEventListener('visibilitychange', () => document.hidden ? goodbye() : cameBack());
+  addEventListener('pagehide', goodbye); addEventListener('pageshow', cameBack);
+  document.documentElement.addEventListener('mouseleave', e => { if (e.clientY <= 0) goodbye(); });
+  document.documentElement.addEventListener('mouseenter', cameBack);
 
   /* a few apartments switch their lights by themselves */
   const wins = [...document.querySelectorAll('.win')];
