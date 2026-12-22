@@ -219,7 +219,10 @@ button,input{font:inherit}
 @media(max-width:720px){
   .case{padding:22px}
   .face{padding:16px 18px 18px}
-  .tall .face{display:grid;align-content:center}
+  .tall .face{display:grid;align-content:start}
+  .tall :is(#wait,#locked){display:flex;flex-direction:column}
+  .tall #wait .sub{order:1;margin-top:12px}.tall #wait .aside{order:2}
+  .tall #locked .sub{order:1;margin:0}
   .face .sub{max-width:none;margin-top:3px}
   .face h2{font-size:clamp(20px,6.4vw,32px)}
   .face label{margin:10px 0 7px}
@@ -677,9 +680,9 @@ button,input{font:inherit}
       const face = sign.querySelector('.face'); if (keep.w !== W) keep = { w: W, f: 0 };   // the sign keeps its size, so the city doesn't jump
       face.style.minHeight = keep.f + 'px'; keep.f = Math.max(keep.f, face.offsetHeight);
       const ph = sign.offsetHeight;
-      // the city gets the screen; the sign starts low, with the question and its button still in view, and the rest is a short scroll away
-      const want = H - 225; s = Math.min(Math.max(want / 750, W / 770), W / 628);
-      const gap = Math.min(56, Math.max(0, want - 750 * s)), top = Math.max(want, 750 * s), ground = 118 + gap / s;
+      // the city gets the screen; the sign starts low, with the countdown, or the answer box and its button, still in view, and the rest is a short scroll away
+      const want = H - (waiting ? 148 : 176); s = Math.min(Math.max(want / 750, W / 770), W / 628);
+      const gap = Math.min(104, Math.max(0, want - 750 * s)), top = Math.max(want, 750 * s), ground = 118 + gap / s;
       h = Math.max(H, Math.ceil(top + ph + 44)); x = 592 - W / s / 2; y = ground - top / s;
       cam = { x, y, w: W / s, h: h / s, s };
       sign.style.left = (W - w) / 2 + 'px'; sign.style.top = top + 'px';
