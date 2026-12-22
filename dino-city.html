@@ -677,11 +677,12 @@ button,input{font:inherit}
       const face = sign.querySelector('.face'); if (keep.w !== W) keep = { w: W, f: 0 };   // the sign keeps its size, so the city doesn't jump
       face.style.minHeight = keep.f + 'px'; keep.f = Math.max(keep.f, face.offsetHeight);
       const ph = sign.offsetHeight;
-      s = Math.min(Math.max((H - ph - 44) / (632 + 118), W / 700), W / 628);
-      h = Math.max(H, Math.ceil((632 + 118) * s + ph + 44));
-      x = 592 - W / s / 2; y = 118 + (ph + 44) / s - h / s;
+      // the city gets the screen; the sign starts low, with the question and its button still in view, and the rest is a short scroll away
+      const want = H - 225; s = Math.min(Math.max(want / 750, W / 770), W / 628);
+      const gap = Math.min(56, Math.max(0, want - 750 * s)), top = Math.max(want, 750 * s), ground = 118 + gap / s;
+      h = Math.max(H, Math.ceil(top + ph + 44)); x = 592 - W / s / 2; y = ground - top / s;
       cam = { x, y, w: W / s, h: h / s, s };
-      sign.style.left = (W - w) / 2 + 'px'; sign.style.top = (118 - y) * s + 'px';
+      sign.style.left = (W - w) / 2 + 'px'; sign.style.top = top + 'px';
     } else {
       sign.querySelector('.face').style.minHeight = ''; keep.w = 0;
       s = Math.min(W / 1480, H / 790);
@@ -766,7 +767,9 @@ button,input{font:inherit}
   stage.addEventListener('pointermove', e => { const [x, y] = toWorld(e); look = { x, y, t: performance.now() }; if (px !== null) windTo = Math.max(-5, Math.min(5, windTo + (e.clientX - px) * .012)); px = e.clientX; });
 
   /* ================= snowballs ================= */
+  let thrown = 0;
   const throwAt = (cxp, cyp) => {
+    thrown++;
     const r = stage.getBoundingClientRect(), x1 = cxp - r.left, y1 = cyp - r.top, x0 = innerWidth * .5 + (Math.random() - .5) * 120, y0 = innerHeight - r.top + 30;
     if (still) { land({ x1, y1, r: 10 }); return; }
     balls.push({ x0, y0, x1, y1, t: 0, n: 26, arc: 70 + Math.random() * 60, r: Math.max(8, 11 * cam.s) });
@@ -918,7 +921,7 @@ button,input{font:inherit}
     const s = Math.floor(left / 1000), d = Math.floor(s / 86400);
     $('cdD').textContent = d; $('cdDl').textContent = d === 1 ? 'day' : 'days'; $('cdH').textContent = pad(Math.floor(s / 3600) % 24); $('cdM').textContent = pad(Math.floor(s / 60) % 60); $('cdS').textContent = pad(s % 60);
   };
-  const startWait = () => { waiting = true; $('wait').hidden = false; $('locked').hidden = true; $('unlocked').hidden = true; bubble.textContent = "Not yet, Pao. I'm keeping it safe until Christmas Eve."; tick(); timer = setInterval(tick, 1000); layout(); };
+  const startWait = () => { waiting = true; $('wait').hidden = false; $('locked').hidden = true; $('unlocked').hidden = true; bubble.textContent = "Not yet, Pao. I'm keeping it safe until Christmas Eve."; tick(); timer = setInterval(tick, 1000); layout(); later(() => { if (waiting && !thrown) say('Bored? Tap anywhere to throw a snowball.'); }, 6000); };
   function endWait(live) {
     waiting = false; $('wait').hidden = true;
     if (state.stage !== 'locked') { unlock(true); return; }
